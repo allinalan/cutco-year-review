@@ -5,7 +5,8 @@ Public static site on GitHub Pages (`main`, root). No build, no libraries, no se
 - `engine.js`: reading files and all the math. `app.js`: the page. `example.js`: invented orders for the example button.
 - Test with `node --test`. Every test order is made up.
 - This repo is public. Never commit a real export, a saved copy, or any rep's or customer's numbers or names.
-- Keep `connect-src 'none'` in `index.html`. If data ever needs to leave the browser, that is the owner's decision first.
+- Keep `connect-src 'none'` in `index.html`. The owner decided (2026-12-30) that data lives only in the visitor's browser: no logins, no database, no uploads.
+- "Your data stays with you" stays at the top of the front page, never only in the footer.
 - Never rename the repo or move the page: people have the link, and their saved data belongs to that address.
 - Bump the saved format (`SAVE` in `app.js`) only with code that still opens the old one.
 
