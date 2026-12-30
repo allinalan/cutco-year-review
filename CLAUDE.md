@@ -6,7 +6,7 @@ Public static site on GitHub Pages (`main`, root). No build, no libraries, no se
 - Test with `node --test`. Every test order is made up.
 - This repo is public. Never commit a real export, a saved copy, or any rep's or customer's numbers or names.
 - Keep `connect-src 'none'` in `index.html`. The owner decided (2026-12-30) that data lives only in the visitor's browser: no logins, no database, no uploads.
-- "Your data stays with you" stays at the top of the front page, never only in the footer.
+- "Your data stays with you" is a big panel right under the drop box, and is said in the headline text too. Never move it to fine print.
 - Never rename the repo or move the page: people have the link, and their saved data belongs to that address.
 - Bump the saved format (`SAVE` in `app.js`) only with code that still opens the old one.
 
