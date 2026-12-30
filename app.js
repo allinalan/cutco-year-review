@@ -67,7 +67,7 @@ const drawNotes = () => { $('msgs').innerHTML = notes.length ? `<ul class="wrap 
 // ---------- Small pieces ----------
 const tiny = (c) => { const n = Math.round(c / 100); return Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e4 ? '$' + Math.round(n / 1e3) + 'K' : usd(c); };
 const change = (a, b) => (b <= 0 ? '' : a === b ? 'the same as' : `${pct(Math.abs(a - b), b)} ${a > b ? 'above' : 'below'}`);
-const cols = (vals, years, on, h, f) => { const top = Math.max(...vals, 1); return `<div class="cols" style="--c:${vals.length}">${vals.map((v, i) => `<div${years[i] === on ? ' class="n"' : ''}><b>${f(v)}</b><i style="height:${Math.max(0, (v / top) * h)}px"></i>${vals.length > 5 ? '’' + String(years[i]).slice(2) : years[i]}</div>`).join('')}</div>`; };
+const cols = (vals, years, on, h, f) => { const top = Math.max(...vals, 1); return `<div class="cols" style="--c:${vals.length}">${vals.map((v, i) => `<div${years[i] === on ? ' class="n"' : ''}><b>${f(v)}</b><i style="height:calc(var(--h,1)*${Math.max(0, (v / top) * h)}px)"></i>${vals.length > 5 ? '’' + String(years[i]).slice(2) : years[i]}</div>`).join('')}</div>`; };
 const bars = (rows, top) => `<ul class="rows">${rows.map((r) => `<li><div class="top"><b>${esc(r.name)}</b><span>${esc(r.note)}</span></div><div class="bar"><i style="width:${Math.max(0, (r.a / top) * 72)}%"></i>${usd(r.a)}</div>${r.b == null ? '' : `<div class="bar old"><i style="width:${Math.max(0, (r.b / top) * 72)}%"></i>${usd(r.b)}</div>`}</li>`).join('')}</ul>`;
 const key = (R) => (R.prev ? `<div class="key"><span>${R.now.y}</span><span class="o">${R.prev.y}${R.sofar ? ', same dates' : ''}</span></div>` : '');
 // The fewest shows that make at least half of the money.
@@ -115,6 +115,7 @@ function sources(R) {
   const gifts = gift('Business gifts', v.gifts, p && p.gifts) + gift('Realtor gifts', v.realtor, p && p.realtor);
   return `<div><h2>${esc(big.name)} made ${pct(big.a.sold, v.sold)} of your sales</h2>${key(R)}
   ${bars(list.map((r) => ({ name: r.name, note: `${many(r.a.n, 'order')}, ${usd(r.a.avg)} average`, a: r.a.sold, b: r.b ? r.b.sold : null })), top)}
+  ${v.malls.length ? `<p class="note">Malls are events with a mall’s name: ${esc(v.malls.slice(0, 6).join(', '))}${v.malls.length > 6 ? `, and ${v.malls.length - 6} more` : ''}.</p>` : ''}
   </div><div>${people(R)}${gifts ? `<h2 class="gap">All your gift orders</h2><dl class="facts">${gifts}</dl><p class="note">These count every order typed as a business or realtor gift, wherever you sold it. Gifts sold at a show or on a service call are also inside those bars. “Other” gifts are the rest.</p>` : ''}</div>`;
 }
 
@@ -156,11 +157,11 @@ function shows(R) {
 function byYear(R) {
   const Y = R.years, on = R.now.y, ys = Y.map((v) => v.y); if (Y.length < 2) return `<section class="screen"><div class="wrap"><h2>Add another year to compare</h2><p class="sub">Drop in the export for ${on - 1} and this page will show what went up and what went down.</p></div></section>`;
   const full = Y.filter((v) => !v.going), best = [...(full.length ? full : Y)].sort((a, b) => b.sold - a.sold)[0];
-  const small = [['Average order', (v) => v.avg, usd], ['Shows and malls', (v) => v.by.show.sold, tiny], ['Service events', (v) => v.by.event.sold, tiny], ['Service calls', (v) => v.by.call.sold, tiny]].filter(([, f]) => Y.some((v) => f(v) > 0));
+  const small = [['Average order', (v) => v.avg, usd], ['Shows', (v) => v.by.show.sold, tiny], ['Malls', (v) => v.by.mall.sold, tiny], ['Service events', (v) => v.by.event.sold, tiny], ['Service calls', (v) => v.by.call.sold, tiny]].filter(([, f]) => Y.some((v) => f(v) > 0));
   const Z = Y.slice(-6), short = (g) => (g === usd ? (x) => num(Math.round(x / 100)) : (x) => tiny(x).replace('$', ''));
   const part = Y.filter((v) => v.going || v.short).map((v) => v.y);
   return `<section class="byyear"><div class="wrap"><h2>${best.y} is your best year at ${usd(best.sold)}</h2>${part.length ? `<p class="sub">${part.join(' and ')} ${part.length > 1 ? 'are' : 'is'} not a full year.</p>` : ''}
-  <div class="big">${cols(Y.map((v) => v.sold), ys, on, 130, tiny)}</div><div class="years${Z.length > 4 ? ' many' : ''}">${small.map(([t, f, g]) => `<div><h3>${t}</h3>${cols(Z.map(f), ys.slice(-6), on, 84, Z.length > 4 ? short(g) : g)}</div>`).join('')}</div></div></section>`;
+  <div class="big">${cols(Y.map((v) => v.sold), ys, on, 130, tiny)}</div><div class="years${small.length > 4 ? ' five' : ''}${Z.length > 4 ? ' many' : ''}">${small.map(([t, f, g]) => `<div><h3>${t}</h3>${cols(Z.map(f), ys.slice(-6), on, 84, Z.length > 4 ? short(g) : g)}</div>`).join('')}</div></div></section>`;
 }
 
 function sizeTop(R) {

@@ -202,14 +202,17 @@ function merge(old, add) {
 }
 
 // ---------- Sorting orders ----------
-const SOURCES = [['show', 'Shows and malls'], ['event', 'Service events'], ['call', 'Service calls'], ['gift', 'Other business gifts'], ['realtor', 'Other realtor gifts'], ['reorder', 'Reorders'], ['other', 'Everything else']];
+const SOURCES = [['show', 'Shows'], ['mall', 'Malls'], ['event', 'Service events'], ['call', 'Service calls'], ['gift', 'Other business gifts'], ['realtor', 'Other realtor gifts'], ['reorder', 'Reorders'], ['other', 'Everything else']];
 const NAME = Object.fromEntries(SOURCES);
 const eventId = (o) => (/^\s*(\d+)\s*-/.exec(o.e) || [])[1] || o.e;
 const eventName = (o) => o.e.replace(/^\s*\d+\s*-\s*/, '').trim();
 const noName = (o) => !eventName(o) || /unknown event/i.test(o.e);
+// Orders don't say "mall", so a mall is known by its name. These words matched all 46 malls, and nothing else, in a list of 1,171 real events.
+const MALL = /\bmalls?\b|\bkiosk\b|galleria|fashion (square|center|centre)|\btowne? (center|centre)\b|\boutlets?\b|shopping (center|centre)|scottsdale quarter|kierland/i;
+const isMall = (o) => MALL.test(eventName(o)) && (/\bmalls?\b/i.test(eventName(o)) || !/festival|\bfair\b|\bexpo\b|\bshow\b|\bart\b/i.test(eventName(o)));
 function source(o) {
   if (/service\s*(?:&|and|\+|\/)?\s*sales|service event/i.test(eventName(o))) return 'event';
-  if (o.e) return 'show';
+  if (o.e) return isMall(o) ? 'mall' : 'show';
   if (/^service call/i.test(o.f)) return 'call';
   if (o.t === 'BIZ') return 'gift';
   if (o.t === 'RLT') return 'realtor';
@@ -261,6 +264,7 @@ function year(all, y, today, cut) {
     events: events(L), newC: flag(/\bnew\b/i), again: flag(/re-?order/i),
     cust, custN: cust.size, twice: [...cust.values()].filter((n) => n > 1).length,
     noFlag: P.filter((o) => !o.f).length, noEvent: P.filter((o) => source(o) === 'show' && noName(o)).length,
+    malls: events(L).filter((e) => e.src === 'mall').map((e) => e.name),
   };
 }
 

@@ -53,6 +53,8 @@ test('twin orders with no order number both count, but not again from a second d
 test('every order lands in exactly one source', () => {
   const s = (o) => E.source(one(o));
   assert.strictEqual(s({ e: '00012 - Pretend Home Show', t: 'BIZ' }), 'show'); assert.strictEqual(s({ e: '00012 - Pretend Service & Sales Event' }), 'event');
+  for (const m of ['Pretend Mall', 'Mall At Sampleville Dec 24\'', 'Sample Fashion Center', 'Example Towne Center', 'Pretend Premium Outlets', 'Sample Galleria']) assert.strictEqual(s({ e: '00012 - ' + m }), 'mall', m);
+  for (const m of ['Sample Market Place Swapmeet', 'Big Shopping Festival', 'Art Festival at Town Center', 'Small Town Fair', 'Pretend Fashion Show']) assert.strictEqual(s({ e: '00012 - ' + m }), 'show', m);
   assert.strictEqual(s({ f: 'Service Call', t: 'BIZ' }), 'call'); assert.strictEqual(s({ f: 'Re-order', t: 'BIZ' }), 'gift'); assert.strictEqual(s({ f: 'Other', t: 'RLT' }), 'realtor');
   assert.strictEqual(s({ f: 'Re-order' }), 'reorder'); assert.strictEqual(s({ f: 'Booth Sale/New Customer' }), 'show'); assert.strictEqual(s({}), 'other');
   const L = [one({ e: '1 - X' }), one({ f: 'Service Call' }), one({ c: 0 }), one({ f: 'Re-order', x: 1 })], v = E.year(L, 2026, D('2027-02-01'));
