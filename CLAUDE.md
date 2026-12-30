@@ -5,7 +5,8 @@ Public static site on GitHub Pages (`main`, root). No build, no libraries, no se
 - `engine.js`: reading files and all the math. `app.js`: the page. `example.js`: invented orders for the example button.
 - Test with `node --test`. Every test order is made up.
 - This repo is public. Never commit a real export, a saved copy, or any rep's or customer's numbers or names.
-- Keep `connect-src 'none'` in `index.html`. The owner decided (2026-12-30) that data lives only in the visitor's browser: no logins, no database, no uploads.
+- Keep `connect-src 'none'` in `index.html`. The owner decided (2026-12-30) that data lives only in the visitor's browser: no logins, no database, no uploads. The one exception he asked for the same day is the optional sign-up box.
+- The sign-up box (`join.html`, `join.js`) is a sandboxed frame without `allow-same-origin`, so it cannot read orders. Never add that word, and never send it anything from the main page. It adds a row to `site_leads` (source `cutco-year-review`) in the All In Automation Site database; the existing site-leads job posts it to #aia-leads. It stays optional.
 - "Your data stays with you" is a big panel right under the drop box, and is said in the headline text too. Never move it to fine print.
 - Never rename the repo or move the page: people have the link, and their saved data belongs to that address.
 - Bump the saved format (`SAVE` in `app.js`) only with code that still opens the old one.

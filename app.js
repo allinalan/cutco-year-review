@@ -243,7 +243,7 @@ document.addEventListener('click', (e) => {
   }
   if (a === 'erase') {
     if (Date.now() - armed > 6000) { armed = Date.now(); b.textContent = 'Tap again to erase everything'; setTimeout(() => { if (b.isConnected) b.textContent = 'Erase my data'; }, 6000); return; }
-    armed = 0; let gone = true; try { localStorage.removeItem(KEY); } catch (x) { gone = false; }
+    armed = 0; let gone = true; try { localStorage.removeItem(KEY); localStorage.removeItem('cutco-year-review-joined'); } catch (x) { gone = false; }
     S = { orders: [], goals: {}, name: '' }; focus = undefined; notes = [gone ? ['ok', 'Erased. Nothing is saved in this browser now.'] : ['bad', 'Your browser blocked the erase. Clear this site’s data in your browser settings.']]; draw(); scrollTo({ top: 0 });
   }
 });
@@ -259,6 +259,14 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'file') { const f = [...t.files]; t.value = ''; take(f); }
   if (t.dataset.goal) { const n = S.goals[t.dataset.goal], R = E.review(S.orders, focus, today()); t.value = n ? num(n) : ''; const h = document.createElement('div'); h.innerHTML = headline(R); document.querySelector('#out h1').textContent = h.querySelector('h1').textContent; }
+});
+// The sign-up box is a sealed frame. All it can tell this page is how tall it is and that someone joined.
+const JOINED = 'cutco-year-review-joined', frame = document.querySelector('#join iframe');
+try { if (localStorage.getItem(JOINED)) { $('join').hidden = true; document.querySelector('.more').hidden = true; } } catch (e) { /* show it */ }
+addEventListener('message', (e) => {
+  if (e.source !== frame.contentWindow || !e.data || e.data.from !== 'cyr-join') return;
+  if (e.data.height > 0 && e.data.height < 3000) frame.height = e.data.height;
+  if (e.data.joined === true) try { localStorage.setItem(JOINED, '1'); } catch (x) { /* it will just ask again */ }
 });
 let depth = 0;
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://allinalan.github.io; style-src 'self' https://allinalan.github.io https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://usdnuxnlcugwbgudffye.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Join the All In Automation list</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600&display=swap">
+<link rel="stylesheet" href="join.css">
+</head>
+<body>
+<main>
+  <div>
+    <p class="brand"><i aria-hidden="true">AI</i>All In Automation</p>
+    <h1>Want more tools like this?</h1>
+    <p>We build AI tools that take busywork off your plate. Tell us who you are and you’ll hear about new ones first. It’s optional.</p>
+    <p class="small">This box can only send what you type in it. It can’t see your orders or your customers.</p>
+  </div>
+  <form novalidate>
+    <div class="f"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" maxlength="200" aria-describedby="e-name"><p class="err" id="e-name"></p></div>
+    <div class="f"><label for="email">Your email</label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" aria-describedby="e-email"><p class="err" id="e-email"></p></div>
+    <fieldset aria-describedby="e-ai"><legend>Do you want AI tools for your business?</legend>
+      <label><input type="radio" name="ai" value="Yes, show me">Yes, show me</label>
+      <label><input type="radio" name="ai" value="Maybe later">Maybe later</label>
+      <label><input type="radio" name="ai" value="Just here for the Year Review">Just here for this page</label>
+      <p class="err" id="e-ai"></p></fieldset>
+    <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+    <button type="submit">Count me in</button>
+    <p class="err" id="e-form" role="alert"></p>
+    <p class="small">We’ll email you about new tools. Reply “stop” anytime and we’ll take you off. <a href="https://allinautomation.com/privacy" target="_blank" rel="noopener">Privacy</a></p>
+  </form>
+  <div id="done" role="status" tabindex="-1" hidden><h2>You’re on the list</h2><p>Thanks for telling us who you are. We’ll email you when there’s a new tool.</p></div>
+</main>
+<script src="join.js"></script>
+</body>
+</html>

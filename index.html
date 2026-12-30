@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; frame-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="top"><div class="wrap"><a class="brand" href="https://allinautomation.com" target="_blank" rel="noopener"><i aria-hidden="true">AI</i><span>Made by <b>All In Automation</b></span></a><a class="more screen" href="#join">Join the list</a></div></div>
 <div id="start">
   <header><div class="wrap">
     <h1>See your whole CUTCO year on one page</h1>
@@ -39,7 +40,7 @@
         <h2 id="private-h">Your data stays with you</h2>
         <dl>
           <div><dt>It lives only in your browser</dt><dd>Your orders and your customers’ information are read on this device. Nothing gets uploaded.</dd></div>
-          <div><dt>No one else gets it</dt><dd>There’s no account and no database. Even the person who made this page can’t see your numbers.</dd></div>
+          <div><dt>No one else gets it</dt><dd>There’s no account, and your orders never go into a database. Even All In Automation, who made this page, can’t see your numbers.</dd></div>
           <div><dt>You’re in control</dt><dd>Customer names, phone numbers and addresses are never saved. Erase the rest anytime with one button. On a shared computer, erase it before you leave.</dd></div>
         </dl>
       </div>
@@ -52,10 +53,13 @@
 </div>
 <div id="msgs" role="status" aria-live="polite"></div>
 <div id="out" hidden></div>
+<section id="join" class="screen"><div class="wrap">
+  <iframe src="join.html" title="Join the All In Automation list" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" height="560"></iframe>
+</div></section>
 <footer><div class="wrap">
   <p id="fine"></p>
   <p>To show your review next time, this browser keeps dates, amounts, event names, order tags, scrambled order and customer numbers, and any name or goals you type. It stays here until you erase it.</p>
-  <p>This is a free tool made by a CSP for CSPs. Your files and your customers’ information are yours to look after. The maker never receives or holds them, and isn’t responsible for them. This is not an official Cutco or Vector page.</p>
+  <p>This is a free tool made by All In Automation for CSPs. Your files and your customers’ information are yours to look after. All In Automation never receives or holds them, and isn’t responsible for them. If you join the list, we get only what you type in that box. This is not an official Cutco or Vector page.</p>
 </div></footer>
 <noscript><p class="wrap">This page needs JavaScript turned on to read your files.</p></noscript>
 <script src="engine.js"></script>

@@ -78,3 +78,8 @@ test('the page can reach nothing outside but its fonts', () => {
   const h = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'); assert.match(h, /default-src 'none'/); assert.match(h, /connect-src 'none'/); assert.match(h, /form-action 'none'/); assert.match(h, /script-src 'self';/);
   for (const f of ['app.js', 'engine.js', 'example.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
 });
+test('the sign-up box is sealed off from the orders', () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), box = /<iframe[^>]*sandbox="([^"]*)"/.exec(read('index.html'));
+  assert.ok(box && !/allow-same-origin/.test(box[1])); assert.match(read('join.html'), /connect-src https:\/\/usdnuxnlcugwbgudffye\.supabase\.co;/);
+  assert.doesNotMatch(read('join.html') + read('join.js'), /localStorage|engine\.js|app\.js/);
+});
