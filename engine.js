@@ -301,10 +301,11 @@ function workOn(R) {
   const q = quiet(v);
   if (q >= 4) add('Fill the empty weeks', `${many(q, 'week')} had no sales at all. One average order in each would have added ${usd(q * v.avg)}. What could go in those weeks next time?`);
   const ev = v.events;
-  if (ev.length >= 8) { const low = ev.slice(-Math.floor(ev.length / 4)), s = low.reduce((a, e) => a + e.sold, 0); add('Look hard at your smallest events', `Your ${low.length} lowest events sold ${usd(s)} put together. Compare that with what they cost you. Would you book each one again?`); }
   if (v.top[0] && v.top[0].c >= v.sold * 0.05) add('Plan for your biggest order', `One order made ${pct(v.top[0].c, v.sold)} of your year (${usd(v.top[0].c)}). What will take its place if it doesn’t repeat?`);
   if (v.noFlag >= v.n * 0.1) add('Tag every order', `${many(v.noFlag, 'order')} had no Order Flag, so this page can’t say where they came from. Pick a flag each time you enter an order.`);
   const best = v.weeks.slice().sort((a, b) => b - a)[0];
+  // Never judge the smallest events: a tiny total is usually a reorder tagged to an old show (Alan, 2026-12-30).
+  if (out.length < 3 && ev.length >= 4) add('Lock in your biggest shows', `${ev[0].name} led the year at ${usd(ev[0].sold)}, then ${ev[1].name} at ${usd(ev[1].sold)}. Are the ones you want back on your ${v.y + 1} calendar?`);
   if (out.length < 3 && best > 0) { const i = v.weeks.indexOf(best); add('Repeat your best week', `The week of ${nice(v.weekOne + i * 7)} sold ${usd(best)}. What made it work, and where can you do it again?`); }
   return out.slice(0, 3);
 }

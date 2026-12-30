@@ -70,8 +70,6 @@ const change = (a, b) => (b <= 0 ? '' : a === b ? 'the same as' : `${pct(Math.ab
 const cols = (vals, years, on, h, f) => { const top = Math.max(...vals, 1); return `<div class="cols" style="--c:${vals.length}">${vals.map((v, i) => `<div${years[i] === on ? ' class="n"' : ''}><b>${f(v)}</b><i style="height:calc(var(--h,1)*${Math.max(0, (v / top) * h)}px)"></i>${vals.length > 5 ? '’' + String(years[i]).slice(2) : years[i]}</div>`).join('')}</div>`; };
 const bars = (rows, top) => `<ul class="rows">${rows.map((r) => `<li><div class="top"><b>${esc(r.name)}</b><span>${esc(r.note)}</span></div><div class="bar"><i style="width:${Math.max(0, (r.a / top) * 72)}%"></i>${usd(r.a)}</div>${r.b == null ? '' : `<div class="bar old"><i style="width:${Math.max(0, (r.b / top) * 72)}%"></i>${usd(r.b)}</div>`}</li>`).join('')}</ul>`;
 const key = (R) => (R.prev ? `<div class="key"><span>${R.now.y}</span><span class="o">${R.prev.y}${R.sofar ? ', same dates' : ''}</span></div>` : '');
-// The fewest shows that make at least half of the money.
-const half = (ev) => { const all = ev.reduce((a, e) => a + e.sold, 0); let s = 0, n = 0; while (n < ev.length && s < all / 2) s += ev[n++].sold; return { n, share: pct(s, all) }; };
 
 // ---------- The review ----------
 function checks(R) {
@@ -142,16 +140,17 @@ function weeks(R) {
   <details><summary>See every week as a list</summary><div class="weeklist">${W.map((x, i) => `<div><span>${lab(i)}</span><b>${usd(x)}</b></div>`).join('')}</div></details></div></section>`;
 }
 
+// Only the biggest are listed. A tiny total is usually a reorder tagged to an old show, so it says nothing about the show.
 function shows(R) {
   const v = R.now, ev = v.events; if (!ev.length) return '';
-  const old = new Map((R.prev ? R.prev.events : []).map((e) => [e.key, e])), hi = ev.length <= 12 ? ev : ev.slice(0, 8), lo = ev.length <= 12 ? [] : ev.slice(-5).reverse(), top = Math.max(...hi.flatMap((e) => [e.sold, old.has(e.key) ? old.get(e.key).sold : 0]), 1);
+  // One or two orders last year is likely a reorder, not a show, so there's nothing fair to compare with.
+  const old = new Map((R.prev ? R.prev.events : []).filter((e) => e.n > 2).map((e) => [e.key, e])), hi = ev.slice(0, 8), top = Math.max(...hi.flatMap((e) => [e.sold, old.has(e.key) ? old.get(e.key).sold : 0]), 1);
   const row = (e) => ({ name: e.name, note: `${many(e.n, 'order')}${e.times > 1 ? `, ${e.times} dates` : ''}`, a: e.sold, b: old.has(e.key) ? old.get(e.key).sold : null });
-  const h = half(ev), any = hi.some((e) => old.has(e.key));
-  return `<section class="shows${lo.length ? ' cut' : ''}"><div class="wrap"><h2>${ev.length > 3 ? `${h.n} of your ${ev.length} shows and events made ${h.share} of event sales` : 'Your shows and events'}</h2>
-  <p class="sub">Shows, malls and service events together. Ones with the same name are added up.</p>
-  <div class="two"><div>${lo.length ? '<h3>Sold the most</h3>' : ''}${any ? key(R) : ''}${bars(hi.map(row), top)}</div>
-  <div>${lo.length ? `<h3>Sold the least</h3>${bars(lo.map(row), Math.max(...lo.flatMap((e) => [e.sold, old.has(e.key) ? old.get(e.key).sold : 0]), 1))}` : ''}
-  <p class="note">An event where you sold nothing isn’t in your orders, so it can’t show up here. Booth costs aren’t either, so check what each one cost you.</p></div></div></div></section>`;
+  const all = ev.reduce((a, e) => a + e.sold, 0), share = pct(hi.reduce((a, e) => a + e.sold, 0), all), any = hi.some((e) => old.has(e.key)), mid = Math.ceil(hi.length / 2);
+  return `<section class="shows"><div class="wrap"><h2>${ev.length > hi.length ? `Your ${hi.length} biggest shows and events made ${share} of event sales` : 'Your biggest shows and events'}</h2>
+  <p class="sub">Shows, malls and service events, ranked by sales. Ones with the same name are added up.</p>${any ? key(R) : ''}
+  <div class="two"><div>${bars(hi.slice(0, mid).map(row), top)}</div><div>${hi.length > mid ? bars(hi.slice(mid).map(row), top) : ''}</div></div>
+  <p class="note">Reorders tagged to a show count in its total.</p></div></section>`;
 }
 
 function byYear(R) {
