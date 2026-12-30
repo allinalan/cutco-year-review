@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Drop in your order export and see your CUTCO sales year: where sales came from, your best weeks, top orders and shows.">
+<title>CUTCO Year Review</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231878b4'/%3E%3Cpath d='M8 24v-7M14 24V9M20 24v-11M26 24V6' stroke='white' stroke-width='3.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="start">
+  <header><div class="wrap">
+    <h1>See your whole CUTCO year on one page</h1>
+    <p class="lead">Export your orders, drop the files in, and get your own sales review. It’s free, there’s no login, and your files stay on your device.</p>
+  </div></header>
+  <main class="wrap">
+    <section id="how">
+      <h2>1. Export your orders</h2>
+      <ol class="steps">
+        <li>In VectorConnect, click <b>View My Orders</b>. It’s on the right, under My Links.</li>
+        <li>Under <b>Show by Date</b>, choose <b>Order Date Range</b>.</li>
+        <li>Put in the dates for one year from the list below. Leave the other filters empty.</li>
+        <li>Click <b>Export</b>, the blue button above your orders. A file called <b>my_orders</b> downloads.</li>
+        <li>Do it again for each year you want. One year works. More years show you more.</li>
+      </ol>
+      <h3 id="dates-h">Dates for each Vector year</h3>
+      <div class="scroll"><table id="dates" aria-labelledby="dates-h"></table></div>
+      <p class="note">Going back before 2021? Use January 1 to December 31 for those years. An order from the last week of December could land one year off.</p>
+    </section>
+    <section id="load">
+      <h2>2. Drop your files in</h2>
+      <div id="slot"></div>
+    </section>
+  </main>
+</div>
+<div id="drop">
+  <input type="file" id="file" multiple accept=".xlsx,.csv,.json">
+  <label for="file"><b>Drop your my_orders files here</b><span>or tap to choose them. You can pick several at once.</span></label>
+</div>
+<div id="msgs" role="status" aria-live="polite"></div>
+<div id="out" hidden></div>
+<footer><div class="wrap">
+  <p id="fine"></p>
+  <p><b>Your data stays with you.</b> This page reads your files inside your browser and can’t send them anywhere. Customer names, phone numbers and addresses are never saved or shown. What it saves for next time (dates, amounts, event names, order tags, scrambled order and customer numbers, and any name or goals you type) stays in this browser until you erase it.</p>
+  <p>Made by a CSP for CSPs. This is not an official Cutco or Vector page.</p>
+</div></footer>
+<noscript><p class="wrap">This page needs JavaScript turned on to read your files.</p></noscript>
+<script src="engine.js"></script>
+<script src="example.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

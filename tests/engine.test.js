@@ -1,0 +1,80 @@
+// Run with: node --test      All orders here are made up.
+const test = require('node:test'), assert = require('node:assert'), zlib = require('node:zlib'), fs = require('node:fs'), path = require('node:path');
+const E = require('../engine.js');
+const buf = (s) => { const b = Buffer.from(s); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+const H = 'Order #,Billing Name,CPO,Order Date,Status,Phone,Type,Cust #,Event,Order Flag';
+const csv = (...rows) => buf([H, ...rows].join('\n'));
+const D = E.day, one = (o) => ({ n: Math.random().toString(36), d: D('2026-03-03'), c: 10000, x: 0, t: 'REG', e: '', f: '', u: 'a', ...o });
+
+function xlsx(files) { // a tiny zip writer, squeezed like Excel's
+  const body = [], dir = []; let at = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const n = Buffer.from(name), raw = Buffer.from(text), z = zlib.deflateRawSync(raw), h = Buffer.alloc(30), c = Buffer.alloc(46);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(8, 8); h.writeUInt32LE(z.length, 18); h.writeUInt32LE(raw.length, 22); h.writeUInt16LE(n.length, 26);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(8, 10); c.writeUInt32LE(z.length, 20); c.writeUInt32LE(raw.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(at, 42);
+    body.push(h, n, z); dir.push(c, n); at += 30 + n.length + z.length;
+  }
+  const d = Buffer.concat(dir), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(dir.length / 2, 10); e.writeUInt32LE(d.length, 12); e.writeUInt32LE(at, 16);
+  const all = Buffer.concat([...body, d, e]); return all.buffer.slice(all.byteOffset, all.byteOffset + all.length);
+}
+
+test('Vector years start on the right Tuesday', () => {
+  const want = { 2021: ['2020-12-29', '2021-12-27', 52], 2022: ['2021-12-28', '2022-12-26', 52], 2023: ['2022-12-27', '2023-12-25', 52], 2024: ['2023-12-26', '2024-12-23', 52], 2025: ['2024-12-24', '2025-12-29', 53], 2026: ['2025-12-30', '2026-12-28', 52], 2027: ['2026-12-29', '2027-12-27', 52] };
+  for (const [y, w] of Object.entries(want)) assert.deepStrictEqual([E.iso(E.yearStart(+y)), E.iso(E.yearEnd(+y)), E.weekCount(+y)], w);
+  assert.deepStrictEqual(['2025-12-29', '2025-12-30', '2026-12-28', '2026-12-29', '2020-12-28', '2020-12-29', '2020-01-01', '2019-12-31'].map((d) => E.yearOf(D(d))), [2025, 2026, 2026, 2027, 2020, 2021, 2020, 2019]);
+});
+test('reads an Excel file, finds columns by name, and keeps no names or phones', async () => {
+  const x = xlsx({ 'xl/sharedStrings.xml': '<sst><si><t>Phone</t></si><si><t>Order Date</t></si><si><t>CPO</t></si><si><r><t>Ord</t></r><r><t>er #</t></r></si><si><t>Pretend &amp; Co</t></si><si><t>Billing Name</t></si></sst>',
+    'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>5</v></c><c r="B1" t="s"><v>0</v></c><c r="C1" t="s"><v>1</v></c><c r="E1" t="s"><v>2</v></c><c r="F1" t="s"><v>3</v></c></row><row r="2"><c r="A2" t="s"><v>4</v></c><c r="B2" t="inlineStr"><is><t>555-0100</t></is></c><c r="C2"><v>46084</v></c><c r="D2"/><c r="E2"><v>1439.25</v></c><c r="F2" t="inlineStr"><is><t>77001</t></is></c></row></sheetData></worksheet>' });
+  const r = await E.readFile('my_orders.xlsx', x);
+  assert.deepStrictEqual([r.orders.length, r.orders[0].c, E.iso(r.orders[0].d), r.bad], [1, 143925, '2026-03-03', 0]);
+  assert.deepStrictEqual(r.missing, ['Status', 'Type', 'Event', 'Order Flag', 'Cust #']);
+  assert.ok(!/Pretend|555|77001/.test(JSON.stringify(r)));
+});
+test('wrong files get a plain message', async () => {
+  const bad = async (n, b, re) => assert.rejects(E.readFile(n, b), (e) => e instanceof E.FileProblem && re.test(e.message));
+  await bad('a.xlsx', buf(''), /empty/); await bad('a.pdf', buf('%PDF-1.7'), /PDF/); await bad('a.csv', buf('x,y\n1,2'), /different list/);
+  await bad('a.csv', csv(), /no orders/); await bad('a.csv', csv('1,A,abc,2026-01-02,,,,,,'), /could not read/); await bad('a.png', buf('zzzz'), /not an order list/);
+});
+test('unreadable rows are counted, never guessed', async () => {
+  const r = await E.readFile('a.csv', csv('1,A,"$1,250.50",2026-03-04,Shipped,,REG,9,,', '2,B,oops,2026-03-04,,,,,,', '3,C,50,2026-02-31,,,,,,', '4,D,($20.00),3/4/2026,,,,,,'));
+  assert.deepStrictEqual([r.orders.map((o) => o.c), r.bad], [[125050, -2000], 2]);
+});
+test('the same order in two files counts once, and the newer copy wins', async () => {
+  const a = (await E.readFile('a.csv', csv('1,A,100,2026-03-04,Shipped,,REG,9,,', '2,B,200,2026-03-05,Shipped,,REG,8,,'))).orders;
+  const b = (await E.readFile('b.csv', csv('2,B,200,2026-03-05,Cancelled,,REG,8,,', '3,C,300,2026-03-06,Shipped,,REG,7,,'))).orders;
+  const m = E.merge(a, b); assert.deepStrictEqual([m.orders.length, m.same, m.changed, m.fresh], [3, 1, 1, 1]);
+  const R = E.review(m.orders, 2026, D('2027-02-01')); assert.deepStrictEqual([R.now.sold, R.now.dead.sold, R.now.top.length], [60000, 20000, 2]);
+});
+test('twin orders with no order number both count, but not again from a second drop', async () => {
+  const f = () => E.readFile('a.csv', csv(',A,99,2026-03-09,,,REG,9,,', ',A,99,2026-03-09,,,REG,9,,'));
+  const a = (await f()).orders; assert.strictEqual(E.merge(a, (await f()).orders).orders.length, 2); assert.notStrictEqual(a[0].n, a[1].n);
+});
+test('every order lands in exactly one source', () => {
+  const s = (o) => E.source(one(o));
+  assert.strictEqual(s({ e: '00012 - Pretend Home Show', t: 'BIZ' }), 'show'); assert.strictEqual(s({ e: '00012 - Pretend Service & Sales Event' }), 'event');
+  assert.strictEqual(s({ f: 'Service Call', t: 'BIZ' }), 'call'); assert.strictEqual(s({ f: 'Re-order', t: 'BIZ' }), 'gift'); assert.strictEqual(s({ f: 'Other', t: 'RLT' }), 'realtor');
+  assert.strictEqual(s({ f: 'Re-order' }), 'reorder'); assert.strictEqual(s({ f: 'Booth Sale/New Customer' }), 'show'); assert.strictEqual(s({}), 'other');
+  const L = [one({ e: '1 - X' }), one({ f: 'Service Call' }), one({ c: 0 }), one({ f: 'Re-order', x: 1 })], v = E.year(L, 2026, D('2027-02-01'));
+  assert.strictEqual(Object.values(v.by).reduce((a, t) => a + t.sold, 0), v.sold); assert.strictEqual(v.weeks.reduce((a, b) => a + b, 0), v.sold); assert.strictEqual(v.months.reduce((a, b) => a + b, 0), v.sold); assert.strictEqual(v.n, 3);
+});
+test('a show is matched across years by name, and unnamed ones are flagged', () => {
+  const L = [one({ e: '100 - Pretend Fair 2026' }), one({ e: '101 - Pretend Fair 10/26' }), one({ e: '99999 - UNKNOWN EVENT NUMBER' }), one({ e: '55 - Pretend Fair', d: D('2025-03-03') })];
+  const R = E.review(L, 2026, D('2027-02-01')); assert.deepStrictEqual([R.now.events.length, R.now.events[0].times, R.now.noEvent, R.prev.events[0].key === R.now.events[0].key], [1, 2, 1, true]);
+});
+test('a year that is not over is compared with the same dates last year', () => {
+  const L = [one({ d: D('2026-02-03') }), one({ d: D('2026-03-10') }), one({ d: D('2025-02-03') }), one({ d: D('2025-11-03'), c: 990000 })];
+  const R = E.review(L, 2026, D('2026-03-12')); assert.deepStrictEqual([R.sofar, R.prev.sold], [true, 10000]);
+  assert.strictEqual(E.review(L, 2026, D('2027-03-12')).prev.sold, 1000000); assert.strictEqual(E.review(L, 2026, D('2027-03-12')).now.short, true);
+});
+test('a few January orders do not hide last year', () => {
+  const L = [one({ d: D('2026-02-03') }), one({ d: D('2026-12-20') }), one({ d: D('2027-01-06') })]; assert.strictEqual(E.review(L, undefined, D('2027-01-10')).now.y, 2026);
+});
+test('customers who came back are found across years', () => {
+  const L = [one({ u: 'a', d: D('2025-03-03') }), one({ u: 'b', d: D('2025-03-03') }), one({ u: 'a' }), one({ u: 'a' }), one({ u: 'c' })], R = E.review(L, 2026, D('2027-02-01'));
+  assert.deepStrictEqual([R.now.custN, R.now.twice, R.back, R.away], [2, 1, 1, 1]);
+});
+test('the page can reach nothing outside but its fonts', () => {
+  const h = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'); assert.match(h, /default-src 'none'/); assert.match(h, /connect-src 'none'/); assert.match(h, /form-action 'none'/); assert.match(h, /script-src 'self';/);
+  for (const f of ['app.js', 'engine.js', 'example.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket/);
+});

@@ -1,0 +1,7 @@
+# Never commit order exports or saved copies: they hold customer data.
+*.xlsx
+*.xls
+*.csv
+*.json
+*.pdf
+.DS_Store
