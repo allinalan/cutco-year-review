@@ -8,7 +8,7 @@ Public static site on GitHub Pages (`main`, root). No build, no libraries, no se
 - Keep `connect-src 'none'` in `index.html`. The owner decided (2026-12-30) that data lives only in the visitor's browser: no logins, no database, no uploads. The one exception he asked for the same day is the optional sign-up box.
 - Shows and malls are separate everywhere (his word, 2026-12-30). Vector's export has no mall tag, so `isMall` in `engine.js` goes by the event name; swap meets are shows, as Vector files them.
 - Change the `?v=` on all four files in `index.html` with every publish, so a returning visitor never gets old and new code mixed.
-- Campaigns are calendar months: 1 is January to April, 2 is May to August, 3 is September to December (the events team's split). For 2026, whole Vector weeks give the same totals.
+- Campaigns go by Vector week: 1 is weeks 1 to 17, 2 is weeks 18 to 35, 3 is week 36 to year end. Alan gave April 28, 2026 (2026-12-30), and Vector's Close Out Dates agree for 2026 and 2027. Older years use the same week numbers; 2025 had 53 weeks and Vector's campaign dates for it were not checked.
 - The page only shows the data (his word, 2026-12-30): no tips, no advice, no "things to work on".
 - Never list, count or judge the smallest events (his word, 2026-12-30): most are reorders tagged to an old show, not a show that sold badly.
 - The sign-up box (`join.html`, `join.js`) is a sandboxed frame without `allow-same-origin`, so it cannot read orders. Never add that word, and never send it anything from the main page. It adds a row to `site_leads` (source `cutco-year-review`) in the All In Automation Site database; the existing site-leads job posts it to #aia-leads. It stays optional.

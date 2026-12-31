@@ -138,12 +138,12 @@ function weeks(R) {
 }
 
 function campaigns(R) {
-  const v = R.now, p = R.prev, C = v.campaigns, best = [...C].sort((a, b) => b.sold - a.sold)[0], short = ['Jan to Apr', 'May to Aug', 'Sep to Dec'];
+  const v = R.now, p = R.prev, C = v.campaigns, best = [...C].sort((a, b) => b.sold - a.sold)[0], md = (d) => new Date(d * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
   const list = E.SOURCES.filter(([k]) => v.by[k].n || (p && p.by[k].n)).sort(([a], [b]) => (a === 'other') - (b === 'other') || v.by[b].sold - v.by[a].sold);
   const cell = (f) => C.map((c, i) => `<td>${i < v.begun ? `<b>${usd(f(c))}</b>${p ? `<small>${usd(f(p.campaigns[i]))}</small>` : ''}` : '–'}</td>`).join('');
   return `<section class="camps"><div class="wrap"><h2>${v.begun > 1 ? `${best.name} was your biggest at ${usd(best.sold)}` : 'Your sales by campaign'}</h2>
   <p class="sub">What each kind of sale brought in.${p ? ` The gray number is ${p.y}${R.sofar ? ', same dates' : ''}.` : ''}</p>
-  <table><thead><tr><td><span class="hide">Where it came from</span></td>${C.map((c, i) => `<th scope="col"><b>${c.name}</b><small>${short[i]}</small></th>`).join('')}</tr></thead>
+  <table><thead><tr><td><span class="hide">Where it came from</span></td>${C.map((c) => `<th scope="col"><b>${c.name}</b><small>${md(c.from)} to ${md(c.to)}</small></th>`).join('')}</tr></thead>
   <tbody>${list.map(([k, name]) => `<tr><th scope="row">${name}</th>${cell((c) => c.by[k].sold)}</tr>`).join('')}<tr class="all"><th scope="row">All sales</th>${cell((c) => c.sold)}</tr>
   <tr class="share"><th scope="row">Share of the year</th>${C.map((c, i) => `<td>${i < v.begun ? pct(c.sold, v.sold) : '–'}</td>`).join('')}</tr></tbody></table></div></section>`;
 }
