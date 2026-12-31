@@ -129,15 +129,23 @@ function people(R) {
 function weeks(R) {
   const v = R.now, W = v.weeks, top = Math.max(...W, 1), rank = W.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, 5).filter((x) => x[0] > 0), hot = new Set(rank.map((x) => x[1])), share = pct(rank.reduce((a, x) => a + x[0], 0), v.sold), q = E.quiet(v);
   const lab = (i) => `${nice(v.weekOne + i * 7)} to ${nice(v.weekOne + i * 7 + 6)}`, M = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-  const s = [...v.seasons].sort((a, b) => b.sold - a.sold)[0];
   return `<section><div class="wrap"><h2>Your five best weeks made ${share} of the year</h2>
   <p class="sub">Each bar is one Vector week, Tuesday to Monday. The five biggest are orange. ${q ? `${many(q, 'week')} had no sales.` : 'You sold something every week.'}</p>
   <div id="weeks" role="img" aria-label="Bar chart of sales by week. The biggest was ${lab(rank[0] ? rank[0][1] : 0)} at ${usd(top)}. All weeks are in the table below.">${W.map((x, i) => `<i class="${hot.has(i) ? 'hot' : ''}" data-t="${lab(i)}: ${usd(x)}" style="height:${Math.max(0, (x / top) * 100)}%"></i>`).join('')}<div id="tip" hidden></div></div>
   <div id="axis" aria-hidden="true">${M.map((m) => `<span>${m[0]}</span>`).join('')}</div>
   <div id="months">${v.months.map((x, i) => `<div>${M[i]}<b>${tiny(x)}</b></div>`).join('')}</div>
-  <h3 class="gap">${esc(s.name)} was your biggest season</h3>
-  <dl class="seasons">${v.seasons.map((x, i) => `<div><dt>${x.name}</dt><dd><b>${usd(x.sold)}</b><span>${pct(x.sold, v.sold)} of the year${R.prev ? `. ${usd(R.prev.seasons[i].sold)} in ${R.prev.y}` : ''}</span></dd></div>`).join('')}</dl>
   <details><summary>See every week as a list</summary><div class="weeklist">${W.map((x, i) => `<div><span>${lab(i)}</span><b>${usd(x)}</b></div>`).join('')}</div></details></div></section>`;
+}
+
+function campaigns(R) {
+  const v = R.now, p = R.prev, C = v.campaigns, best = [...C].sort((a, b) => b.sold - a.sold)[0], short = ['Jan to Apr', 'May to Aug', 'Sep to Dec'];
+  const list = E.SOURCES.filter(([k]) => v.by[k].n || (p && p.by[k].n)).sort(([a], [b]) => (a === 'other') - (b === 'other') || v.by[b].sold - v.by[a].sold);
+  const cell = (f) => C.map((c, i) => `<td>${i < v.begun ? `<b>${usd(f(c))}</b>${p ? `<small>${usd(f(p.campaigns[i]))}</small>` : ''}` : '–'}</td>`).join('');
+  return `<section class="camps"><div class="wrap"><h2>${v.begun > 1 ? `${best.name} was your biggest at ${usd(best.sold)}` : 'Your sales by campaign'}</h2>
+  <p class="sub">What each kind of sale brought in.${p ? ` The gray number is ${p.y}${R.sofar ? ', same dates' : ''}.` : ''}</p>
+  <table><thead><tr><td><span class="hide">Where it came from</span></td>${C.map((c, i) => `<th scope="col"><b>${c.name}</b><small>${short[i]}</small></th>`).join('')}</tr></thead>
+  <tbody>${list.map(([k, name]) => `<tr><th scope="row">${name}</th>${cell((c) => c.by[k].sold)}</tr>`).join('')}<tr class="all"><th scope="row">All sales</th>${cell((c) => c.sold)}</tr>
+  <tr class="share"><th scope="row">Share of the year</th>${C.map((c, i) => `<td>${i < v.begun ? pct(c.sold, v.sold) : '–'}</td>`).join('')}</tr></tbody></table></div></section>`;
 }
 
 // Only the biggest are listed. A tiny total is usually a reorder tagged to an old show, so it says nothing about the show.
@@ -221,7 +229,7 @@ function draw() {
   ${headline(R)}
   ${ck.length ? `<div class="wrap screen"><details class="ck" open><summary>${many(ck.length, 'thing')} to know about your files</summary><ul>${ck.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details></div>` : ''}
   <section><div class="wrap two">${sources(R)}</div></section>
-  ${weeks(R)}${shows(R)}${byYear(R)}${sizeTop(R)}${goal(R)}
+  ${campaigns(R)}${weeks(R)}${shows(R)}${byYear(R)}${sizeTop(R)}${goal(R)}
   ${example ? '' : `<section class="keep screen"><div class="wrap"><h2>${savedOk ? 'Your data stays with you' : 'Your browser wouldn’t save this'}</h2><p class="sub">${savedOk ? 'It’s saved only in this browser, and no one else gets it. Come back to this page on this device and your review will be here. Some browsers, like Safari, clear saved pages you haven’t opened for a week, so keep a copy too. To use another phone or computer, drop your copy in there.' : 'It will be gone when you close the page. Save a copy, then drop it back in next time.'}</p><div class="acts"><button type="button" data-do="copy">Save a copy</button><button type="button" data-do="erase" class="plain">Erase my data</button></div></div></section>`}`;
   $('fine').textContent += dead.n ? ` After cancelled and voided orders, ${v.y} is ${usd(v.sold - dead.sold)}.` : '';
 }

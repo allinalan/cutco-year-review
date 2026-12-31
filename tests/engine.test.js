@@ -89,3 +89,12 @@ test('the page only shows numbers: no advice, and no list of the smallest events
   const src = ['app.js', 'engine.js', 'index.html'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join(' ');
   assert.doesNotMatch(src, /to work on|sold the least|workOn/i);
 });
+test('sales split by campaign and by where they came from, and every piece adds back up', () => {
+  const show = { e: '00012345 - Pretend Home Show', f: 'Booth Sale/New Customer' }, call = { f: 'Service Call' };
+  const O = [one({ d: D('2025-12-30'), c: 100, ...show }), one({ d: D('2026-04-30'), c: 200, ...show }), one({ d: D('2026-05-01'), c: 400, ...show }), one({ d: D('2026-08-31'), c: 800, ...call }), one({ d: D('2026-09-01'), c: 1600, ...show }), one({ d: D('2026-12-28'), c: 3200, ...call })];
+  const v = E.review(O, undefined, D('2026-12-30')).now, C = v.campaigns;
+  assert.deepEqual(C.map((c) => c.sold), [300, 1200, 4800]); assert.deepEqual(C.map((c) => c.by.show.sold), [300, 400, 1600]);
+  assert.equal(v.begun, 3); assert.equal(C.reduce((a, c) => a + c.sold, 0), v.sold);
+  for (const [k] of E.SOURCES) assert.equal(C.reduce((a, c) => a + c.by[k].sold, 0), v.by[k].sold);
+  const mid = E.review(O.filter((o) => o.d < D('2026-06-01')), undefined, D('2026-06-01')).now; assert.equal(mid.begun, 2);
+});

@@ -227,7 +227,8 @@ const sum = (a) => a.reduce((s, o) => s + o.c, 0);
 const paid = (a) => a.filter((o) => o.c > 0);
 const tally = (a) => { const n = paid(a).length, sold = sum(a); return { sold, n, avg: n ? sold / n : 0 }; };
 const SIZES = [['Under $500', 0, 5e4], ['$500 to $999', 5e4, 1e5], ['$1,000 to $1,999', 1e5, 2e5], ['$2,000 to $2,999', 2e5, 3e5], ['$3,000 or more', 3e5, Infinity]];
-const SEASONS = ['January to April', 'May to August', 'September to December'];
+// Vector's three campaigns, by calendar month. The Vector year's odd days at each end stay in campaigns 1 and 3.
+const CAMPAIGNS = ['January to April', 'May to August', 'September to December'];
 
 function monthOf(d, y) { const s = iso(d), cy = +s.slice(0, 4); return cy < y ? 0 : cy > y ? 11 : +s.slice(5, 7) - 1; }
 
@@ -256,7 +257,12 @@ function year(all, y, today, cut) {
   const going = today >= s && today <= end;
   return {
     y, start: s, end, weekOne: w1, first, last, going, short: !going && last !== null && last < end - 28,
-    ...tally(L), weeks, months, seasons: SEASONS.map((name, i) => ({ name, sold: months.slice(i * 4, i * 4 + 4).reduce((a, b) => a + b, 0) })),
+    ...tally(L), weeks, months, begun: going ? Math.floor(monthOf(today, y) / 4) + 1 : 3,
+    campaigns: CAMPAIGNS.map((when, i) => {
+      const C = L.filter((o) => Math.floor(monthOf(o.d, y) / 4) === i), from = {};
+      for (const [k] of SOURCES) from[k] = tally(C.filter((o) => source(o) === k));
+      return { name: `Campaign ${i + 1}`, when, ...tally(C), by: from };
+    }),
     by, gifts: tally(L.filter((o) => o.t === 'BIZ')), realtor: tally(L.filter((o) => o.t === 'RLT')),
     sizes: SIZES.map(([name, lo, hi]) => ({ name, ...tally(P.filter((o) => o.c >= lo && o.c < hi)) })),
     top: good.slice().sort((a, b) => b.c - a.c).slice(0, 10).map((o) => ({ c: o.c, d: o.d, src: source(o), type: o.t })),
@@ -290,6 +296,6 @@ const quiet = (v) => { const end = v.going ? Math.floor((v.last - v.weekOne) / 7
 
 const nice = (d, yr) => new Date(d * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', ...(yr ? { year: 'numeric' } : {}) });
 
-const api = { day, iso, yearStart, yearEnd, yearOf, weekOne, weekCount, datesKnown, FileProblem, readFile, merge, source, SOURCES, NAME, SIZES, SEASONS, review, year, usd, pct, many, quiet, nice, money, dayFrom, scramble };
+const api = { day, iso, yearStart, yearEnd, yearOf, weekOne, weekCount, datesKnown, FileProblem, readFile, merge, source, SOURCES, NAME, SIZES, CAMPAIGNS, review, year, usd, pct, many, quiet, nice, money, dayFrom, scramble };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CYR = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
