@@ -228,7 +228,8 @@ const paid = (a) => a.filter((o) => o.c > 0);
 const tally = (a) => { const n = paid(a).length, sold = sum(a); return { sold, n, avg: n ? sold / n : 0 }; };
 const SIZES = [['Under $500', 0, 5e4], ['$500 to $999', 5e4, 1e5], ['$1,000 to $1,999', 1e5, 2e5], ['$2,000 to $2,999', 2e5, 3e5], ['$3,000 or more', 3e5, Infinity]];
 // Vector's three campaigns start in weeks 1, 18 and 36. Its Close Out Dates for 2026 and 2027 say so: April 28 and September 1 in 2026.
-const campaignStart = (y, i) => (i ? weekOne(y) + [17, 35][i - 1] * 7 : yearStart(y));
+// In a 53-week year Campaign 1 takes the extra week, as in 2025: April 29 (Alan's word) and September 2.
+const campaignStart = (y, i) => (i ? weekOne(y) + ([17, 35][i - 1] + (datesKnown(y) && weekCount(y) > 52 ? 1 : 0)) * 7 : yearStart(y));
 
 function monthOf(d, y) { const s = iso(d), cy = +s.slice(0, 4); return cy < y ? 0 : cy > y ? 11 : +s.slice(5, 7) - 1; }
 

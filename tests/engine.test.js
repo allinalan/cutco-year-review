@@ -102,3 +102,9 @@ test('campaign start dates match Vector\'s Close Out Dates for 2026 and 2027', (
   const s = (y) => [0, 1, 2].map((i) => E.iso(E.campaignStart(y, i)));
   assert.deepEqual(s(2026), ['2025-12-30', '2026-04-28', '2026-09-01']); assert.deepEqual(s(2027), ['2026-12-29', '2027-04-27', '2027-08-31']);
 });
+test('2025 had 53 weeks, and Campaign 1 took the extra one', () => {
+  assert.equal(E.weekCount(2025), 53); assert.deepEqual([0, 1, 2].map((i) => E.iso(E.campaignStart(2025, i))), ['2024-12-24', '2025-04-29', '2025-09-02']);
+  const O = [['2024-12-24', 1], ['2025-04-28', 2], ['2025-04-29', 4], ['2025-09-01', 8], ['2025-09-02', 16], ['2025-12-29', 32]].map(([d, c]) => one({ d: D(d), c: c * 100 }));
+  const v = E.review(O, undefined, D('2026-12-30')).now; assert.deepEqual(v.campaigns.map((c) => c.sold), [300, 1200, 4800]); assert.equal(v.sold, 6300);
+  assert.equal(E.iso(E.campaignStart(2019, 1)), '2019-04-30'); // before 2021 Vector's dates aren't known, so there is no extra week to place
+});
