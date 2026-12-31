@@ -115,3 +115,7 @@ test('2025 had 53 weeks, and Campaign 1 took the extra one', () => {
   const v = E.review(O, undefined, D('2026-12-30')).now; assert.deepEqual(v.campaigns.map((c) => c.sold), [300, 1200, 4800]); assert.equal(v.sold, 6300);
   assert.equal(E.iso(E.campaignStart(2019, 1)), '2019-04-30'); // before 2021 Vector's dates aren't known, so there is no extra week to place
 });
+test('the front page says it is only as accurate as the tags, with the real label names', () => {
+  const box = /<div id="tags"[\s\S]*?<\/div>/.exec(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'))[0];
+  assert.match(box, /only as accurate as your tags/); for (const k of ['fresh', 'reorder', 'other']) assert.ok(box.includes(`<b>${E.NAME[k]}</b>`), k);
+});

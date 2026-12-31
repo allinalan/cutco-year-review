@@ -12,6 +12,7 @@ Public static site on GitHub Pages (`main`, root). No build, no libraries, no se
 - The page only shows the data (his word, 2026-12-30): no tips, no advice, no "things to work on".
 - Never list, count or judge the smallest events (his word, 2026-12-30): most are reorders tagged to an old show, not a show that sold badly.
 - The sign-up box (`join.html`, `join.js`) is a sandboxed frame without `allow-same-origin`, so it cannot read orders. Never add that word, and never send it anything from the main page. It adds a row to `site_leads` (source `cutco-year-review`) in the All In Automation Site database; the existing site-leads job posts it to #aia-leads. It stays optional.
+- "This is only as accurate as your tags" is a big, bold panel right under the front page headline, and is repeated small under the sales-by-source bars. Alan asked for it so nobody thinks the tool is broken when their orders were never tagged. The page does not read the Marketing Method column, so don't say it does.
 - "Your data stays with you" is a big panel right under the drop box, and is said in the headline text too. Never move it to fine print.
 - Never rename the repo or move the page: people have the link, and their saved data belongs to that address.
 - Bump the saved format (`SAVE` in `app.js`) only with code that still opens the old one.

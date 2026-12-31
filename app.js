@@ -114,6 +114,7 @@ function sources(R) {
   const gifts = gift('Business gifts', v.gifts, p && p.gifts) + gift('Realtor gifts', v.realtor, p && p.realtor);
   return `<div><h2>${esc(big.name)} made ${pct(big.a.sold, v.sold)} of your sales</h2>${key(R)}
   ${bars(list.map((r) => ({ name: r.name, note: `${many(r.a.n, 'order')}, ${usd(r.a.avg)} average`, a: r.a.sold, b: r.b ? r.b.sold : null })), top)}
+  <p class="note"><b>This part is only as accurate as your tags.</b> Orders never tagged to an event or service call usually land in “${E.NAME.fresh},” “${E.NAME.reorder}” or “${E.NAME.other}.” Your total still counts them.</p>
   ${v.malls.length ? `<p class="note">Malls are events with a mall’s name: ${esc(v.malls.slice(0, 6).join(', '))}${v.malls.length > 6 ? `, and ${v.malls.length - 6} more` : ''}.</p>` : ''}
   </div><div>${people(R)}${gifts ? `<h2 class="gap">All your gift orders</h2><dl class="facts">${gifts}</dl><p class="note">These count every order typed as a business or realtor gift, wherever you sold it. Gifts sold at a show or on a service call are also inside those bars. “Other” gifts are the rest.</p>` : ''}</div>`;
 }
