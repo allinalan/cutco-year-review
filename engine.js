@@ -288,29 +288,8 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
 const many = (n, one, more) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : more || one + 's');
 const quiet = (v) => { const end = v.going ? Math.floor((v.last - v.weekOne) / 7) + 1 : v.weeks.length; return v.weeks.slice(0, end).filter((x) => x <= 0).length; };
 
-// Up to three things to work on. Each is a plain rule on the numbers, most important first.
-function workOn(R) {
-  const v = R.now, p = R.prev, out = [], add = (t, d) => out.push({ t, d });
-  if (p && !p.short) {
-    const drop = SOURCES.filter(([k]) => k !== 'other').map(([k, name]) => ({ k, name, diff: v.by[k].sold - p.by[k].sold, a: p.by[k], b: v.by[k] })).sort((a, b) => a.diff - b.diff)[0];
-    if (drop.diff < 0 && -drop.diff >= p.sold * 0.03) add(`Win back your ${drop.name.toLowerCase().replace(/^other /, '')}`, `They sold ${usd(-drop.diff)} less than in ${p.y}, with ${many(drop.b.n, 'order')} against ${drop.a.n.toLocaleString('en-US')}. What did you do in ${p.y} that you stopped doing?`);
-    if (v.avg < p.avg * 0.95) add('Raise your average order', `It went from ${usd(p.avg)} to ${usd(v.avg)}. Getting back to ${usd(p.avg)} on the same ${many(v.n, 'order')} would add ${usd((p.avg - v.avg) * v.n)}.`);
-  }
-  if (R.away >= 10) add('Call the customers who went quiet', `${many(R.away, 'customer')} from the earlier years you loaded didn’t order in ${v.y}. ${many(R.back, 'customer')} did come back. Who could you call first?`);
-  else if (!R.before && v.custN >= 20) add('Call this year’s buyers again', `${many(v.custN - v.twice, 'customer')} out of ${v.custN.toLocaleString('en-US')} ordered only once in ${v.y}. Who already owns CUTCO and would be glad to hear from you?`);
-  const q = quiet(v);
-  if (q >= 4) add('Fill the empty weeks', `${many(q, 'week')} had no sales at all. One average order in each would have added ${usd(q * v.avg)}. What could go in those weeks next time?`);
-  const ev = v.events;
-  if (v.top[0] && v.top[0].c >= v.sold * 0.05) add('Plan for your biggest order', `One order made ${pct(v.top[0].c, v.sold)} of your year (${usd(v.top[0].c)}). What will take its place if it doesn’t repeat?`);
-  if (v.noFlag >= v.n * 0.1) add('Tag every order', `${many(v.noFlag, 'order')} had no Order Flag, so this page can’t say where they came from. Pick a flag each time you enter an order.`);
-  const best = v.weeks.slice().sort((a, b) => b - a)[0];
-  // Never judge the smallest events: a tiny total is usually a reorder tagged to an old show (Alan, 2026-12-30).
-  if (out.length < 3 && ev.length >= 4) add('Lock in your biggest shows', `${ev[0].name} led the year at ${usd(ev[0].sold)}, then ${ev[1].name} at ${usd(ev[1].sold)}. Are the ones you want back on your ${v.y + 1} calendar?`);
-  if (out.length < 3 && best > 0) { const i = v.weeks.indexOf(best); add('Repeat your best week', `The week of ${nice(v.weekOne + i * 7)} sold ${usd(best)}. What made it work, and where can you do it again?`); }
-  return out.slice(0, 3);
-}
 const nice = (d, yr) => new Date(d * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', ...(yr ? { year: 'numeric' } : {}) });
 
-const api = { day, iso, yearStart, yearEnd, yearOf, weekOne, weekCount, datesKnown, FileProblem, readFile, merge, source, SOURCES, NAME, SIZES, SEASONS, review, year, workOn, usd, pct, many, quiet, nice, money, dayFrom, scramble };
+const api = { day, iso, yearStart, yearEnd, yearOf, weekOne, weekCount, datesKnown, FileProblem, readFile, merge, source, SOURCES, NAME, SIZES, SEASONS, review, year, usd, pct, many, quiet, nice, money, dayFrom, scramble };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CYR = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

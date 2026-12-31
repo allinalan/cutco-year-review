@@ -213,7 +213,7 @@ function draw() {
     $('slot').append($('exbtn') || Object.assign(document.createElement('button'), { id: 'exbtn', type: 'button', className: 'plain', textContent: 'See an example first' }));
     out.innerHTML = ''; document.title = 'CUTCO Year Review'; return;
   }
-  const v = R.now, dead = v.dead, ck = checks(R), W = E.workOn(R);
+  const v = R.now, dead = v.dead, ck = checks(R);
   document.title = `${S.name ? S.name + ', ' : ''}${v.y} CUTCO Year Review`;
   out.innerHTML = `<div class="bar0 screen"><div class="wrap">
     <div class="tabs" role="group" aria-label="Year to review">${R.years.map((y) => `<button type="button" data-year="${y.y}" aria-pressed="${y === v}">${y.y}</button>`).join('')}</div>
@@ -221,7 +221,6 @@ function draw() {
   ${headline(R)}
   ${ck.length ? `<div class="wrap screen"><details class="ck" open><summary>${many(ck.length, 'thing')} to know about your files</summary><ul>${ck.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details></div>` : ''}
   <section><div class="wrap two">${sources(R)}</div></section>
-  ${W.length ? `<section class="work"><div class="wrap"><h2>${W.length === 1 ? 'One thing' : W.length === 2 ? 'Two things' : 'Three things'} to work on</h2><dl class="facts asks">${W.map((w) => `<div><dt>${esc(w.t)}</dt><dd>${esc(w.d)}</dd></div>`).join('')}</dl></div></section>` : ''}
   ${weeks(R)}${shows(R)}${byYear(R)}${sizeTop(R)}${goal(R)}
   ${example ? '' : `<section class="keep screen"><div class="wrap"><h2>${savedOk ? 'Your data stays with you' : 'Your browser wouldn’t save this'}</h2><p class="sub">${savedOk ? 'It’s saved only in this browser, and no one else gets it. Come back to this page on this device and your review will be here. Some browsers, like Safari, clear saved pages you haven’t opened for a week, so keep a copy too. To use another phone or computer, drop your copy in there.' : 'It will be gone when you close the page. Save a copy, then drop it back in next time.'}</p><div class="acts"><button type="button" data-do="copy">Save a copy</button><button type="button" data-do="erase" class="plain">Erase my data</button></div></div></section>`}`;
   $('fine').textContent += dead.n ? ` After cancelled and voided orders, ${v.y} is ${usd(v.sold - dead.sold)}.` : '';

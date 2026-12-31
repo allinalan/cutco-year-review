@@ -7,6 +7,8 @@ Public static site on GitHub Pages (`main`, root). No build, no libraries, no se
 - This repo is public. Never commit a real export, a saved copy, or any rep's or customer's numbers or names.
 - Keep `connect-src 'none'` in `index.html`. The owner decided (2026-12-30) that data lives only in the visitor's browser: no logins, no database, no uploads. The one exception he asked for the same day is the optional sign-up box.
 - Shows and malls are separate everywhere (his word, 2026-12-30). Vector's export has no mall tag, so `isMall` in `engine.js` goes by the event name; swap meets are shows, as Vector files them.
+- Change the `?v=` on all four files in `index.html` with every publish, so a returning visitor never gets old and new code mixed.
+- The page only shows the data (his word, 2026-12-30): no tips, no advice, no "things to work on".
 - Never list, count or judge the smallest events (his word, 2026-12-30): most are reorders tagged to an old show, not a show that sold badly.
 - The sign-up box (`join.html`, `join.js`) is a sandboxed frame without `allow-same-origin`, so it cannot read orders. Never add that word, and never send it anything from the main page. It adds a row to `site_leads` (source `cutco-year-review`) in the All In Automation Site database; the existing site-leads job posts it to #aia-leads. It stays optional.
 - "Your data stays with you" is a big panel right under the drop box, and is said in the headline text too. Never move it to fine print.

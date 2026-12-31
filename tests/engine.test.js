@@ -85,8 +85,7 @@ test('the sign-up box is sealed off from the orders', () => {
   assert.ok(box && !/allow-same-origin/.test(box[1])); assert.match(read('join.html'), /connect-src https:\/\/usdnuxnlcugwbgudffye\.supabase\.co;/);
   assert.doesNotMatch(read('join.html') + read('join.js'), /localStorage|engine\.js|app\.js/);
 });
-test('small events are never judged, because most are reorders tagged to an old show', () => {
-  const orders = Array.from({ length: 12 }, (_, i) => ({ n: 'n' + i, d: E.day('2026-03-10') + i, c: (13 - i) * 10000, x: 0, t: 'REG', e: `000${10 + i} - Pretend Show ${'ABCDEFGHIJKL'[i]}`, f: 'Booth Sale/New Customer', u: 'u' + i }));
-  const tips = E.workOn(E.review(orders, undefined, E.day('2026-12-30'))).map((x) => x.t + ' ' + x.d).join(' ');
-  assert.doesNotMatch(tips, /smallest|lowest|weakest|Show L/); assert.match(tips, /Lock in your biggest shows Pretend Show A led/);
+test('the page only shows numbers: no advice, and no list of the smallest events', () => {
+  const src = ['app.js', 'engine.js', 'index.html'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join(' ');
+  assert.doesNotMatch(src, /to work on|sold the least|workOn/i);
 });
