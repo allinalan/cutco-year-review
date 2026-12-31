@@ -18,6 +18,6 @@ Public static site on GitHub Pages (`main`, root). No build, no libraries, no se
 
 ## Rules worth knowing
 - Vector years start on a Tuesday. The start dates in `engine.js` (2021 to 2026) were checked against real tab weeks; 2027 matches Vector's Close Out Dates. 2028 on uses the pattern: a year ends on the last Monday on or before December 29. Before 2021 is January 1 to December 31.
-- Each order goes in one source, in this order: service event name, any other event, `Service Call` flag, BIZ type, RLT type, booth or event flag, reorder flag, everything else.
-- Sales are before cancellations, and the footer gives the total after them. The top 10 leaves cancelled orders out.
+- Each order goes in one source, in this order: service event name, any other event, `Service Call` flag, BIZ type, RLT type, booth or event flag, reorder flag, `New` flag ("New customers (no event tagged)"), then "Portal and other". Most of the last group has `POR` under R/M, read as the customer portal (not confirmed by Vector). Portal orders Vector flags as reorders stay in Reorders.
+- Cancelled and voided orders are left out of every number, because the export leaves CPO on them. The page says how many and how much. A returned order needs nothing: its CPO is already $0 in the export.
 - The export's `FSC` order type is not explained anywhere, so the page doesn't label it.

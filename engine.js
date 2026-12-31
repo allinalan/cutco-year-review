@@ -202,7 +202,7 @@ function merge(old, add) {
 }
 
 // ---------- Sorting orders ----------
-const SOURCES = [['show', 'Shows'], ['mall', 'Malls'], ['event', 'Service events'], ['call', 'Service calls'], ['gift', 'Other business gifts'], ['realtor', 'Other realtor gifts'], ['reorder', 'Reorders'], ['other', 'Everything else']];
+const SOURCES = [['show', 'Shows'], ['mall', 'Malls'], ['event', 'Service events'], ['call', 'Service calls'], ['gift', 'Other business gifts'], ['realtor', 'Other realtor gifts'], ['reorder', 'Reorders'], ['fresh', 'New customers (no event tagged)'], ['other', 'Portal and other']];
 const NAME = Object.fromEntries(SOURCES);
 const eventId = (o) => (/^\s*(\d+)\s*-/.exec(o.e) || [])[1] || o.e;
 const eventName = (o) => o.e.replace(/^\s*\d+\s*-\s*/, '').trim();
@@ -218,6 +218,7 @@ function source(o) {
   if (o.t === 'RLT') return 'realtor';
   if (/^(booth|event)/i.test(o.f)) return 'show';
   if (/re-?order/i.test(o.f)) return 'reorder';
+  if (/^new\b/i.test(o.f)) return 'fresh';
   return 'other';
 }
 // The same show has a new number every year, so shows are matched by name, without dates in the name.
@@ -248,13 +249,15 @@ function year(all, y, today, cut) {
   const s = yearStart(y), end = yearEnd(y);
   let L = all.filter((o) => o.d >= s && o.d <= end);
   if (cut !== undefined) L = L.filter((o) => o.d - s <= cut);
+  // Vector leaves the CPO on a cancelled or voided order, so those come out before anything is added up.
+  const A = L, X = A.filter((o) => o.x); L = A.filter((o) => !o.x);
   const P = paid(L), w1 = weekOne(y), weeks = Array(weekCount(y)).fill(0), months = Array(12).fill(0);
   for (const o of L) { weeks[Math.floor((o.d - w1) / 7)] += o.c; months[monthOf(o.d, y)] += o.c; }
   const by = {}; for (const [k] of SOURCES) by[k] = tally(L.filter((o) => source(o) === k));
-  const good = P.filter((o) => !o.x), cust = new Map();
-  for (const o of good) if (o.u) cust.set(o.u, (cust.get(o.u) || 0) + 1);
+  const cust = new Map();
+  for (const o of P) if (o.u) cust.set(o.u, (cust.get(o.u) || 0) + 1);
   const flag = (re) => tally(L.filter((o) => re.test(o.f)));
-  const first = L.length ? L.reduce((m, o) => Math.min(m, o.d), Infinity) : null, last = L.length ? L.reduce((m, o) => Math.max(m, o.d), -Infinity) : null;
+  const first = A.length ? A.reduce((m, o) => Math.min(m, o.d), Infinity) : null, last = A.length ? A.reduce((m, o) => Math.max(m, o.d), -Infinity) : null;
   const going = today >= s && today <= end;
   return {
     y, start: s, end, weekOne: w1, first, last, going, short: !going && last !== null && last < end - 28,
@@ -266,8 +269,8 @@ function year(all, y, today, cut) {
     }),
     by, gifts: tally(L.filter((o) => o.t === 'BIZ')), realtor: tally(L.filter((o) => o.t === 'RLT')),
     sizes: SIZES.map(([name, lo, hi]) => ({ name, ...tally(P.filter((o) => o.c >= lo && o.c < hi)) })),
-    top: good.slice().sort((a, b) => b.c - a.c).slice(0, 10).map((o) => ({ c: o.c, d: o.d, src: source(o), type: o.t })),
-    dead: tally(L.filter((o) => o.x)), zero: L.length - P.length,
+    top: P.slice().sort((a, b) => b.c - a.c).slice(0, 10).map((o) => ({ c: o.c, d: o.d, src: source(o), type: o.t })),
+    dead: tally(X), zero: L.length - P.length,
     events: events(L), newC: flag(/\bnew\b/i), again: flag(/re-?order/i),
     cust, custN: cust.size, twice: [...cust.values()].filter((n) => n > 1).length,
     noFlag: P.filter((o) => !o.f).length, noEvent: P.filter((o) => source(o) === 'show' && noName(o)).length,

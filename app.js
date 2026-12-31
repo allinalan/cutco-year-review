@@ -1,7 +1,7 @@
 // The page. All the math is in engine.js.
 (function () {
 'use strict';
-const plain = (n) => n.toLowerCase().replace(/^other /, '');
+const plain = (n) => n.toLowerCase().replace(/^other /, '').replace(' (no event tagged)', ' with no event tagged');
 const E = window.CYR, $ = (i) => document.getElementById(i), { usd, pct, many, nice } = E;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n) => n.toLocaleString('en-US');
@@ -79,7 +79,8 @@ function checks(R) {
   for (let i = 1; i < R.years.length; i++) if (R.years[i].y - R.years[i - 1].y > 1) out.push(`There are no orders between ${R.years[i - 1].y} and ${R.years[i].y}. If you sold then, add ${R.years[i].y - R.years[i - 1].y === 2 ? 'that year' : 'those years'} too.`);
   for (const y of R.years) if (y.first - y.start > 60 && y !== R.years[0]) out.push(`Your ${y.y} orders don’t start until ${nice(y.first)}. If you sold before that, export ${y.y} again from ${E.iso(y.start)}.`);
   if (R.years[0].first - R.years[0].start > 60) out.push(`Your ${R.years[0].y} orders start on ${nice(R.years[0].first)}. That’s fine if you started then. If not, export it again from ${E.iso(R.years[0].start)}.`);
-  if (v.noFlag) out.push(`${many(v.noFlag, 'order')} in ${v.y} ${v.noFlag === 1 ? 'has' : 'have'} no Order Flag. ${v.noFlag === 1 ? 'It’s' : 'They’re'} in your total, but may sit under “Everything else.”`);
+  if (v.dead.n) out.push(`${many(v.dead.n, 'cancelled or voided order')} in ${v.y}, worth ${usd(v.dead.sold)}, ${v.dead.n === 1 ? 'is' : 'are'} left out of every number here.`);
+  if (v.noFlag) out.push(`${many(v.noFlag, 'order')} in ${v.y} ${v.noFlag === 1 ? 'has' : 'have'} no Order Flag. ${v.noFlag === 1 ? 'It’s' : 'They’re'} in your total, but may sit under “Portal and other.”`);
   if (v.noEvent) out.push(`${many(v.noEvent, 'show order')} in ${v.y} ${v.noEvent === 1 ? 'has' : 'have'} no event name. ${v.noEvent === 1 ? 'It counts' : 'They count'} as show sales, but ${v.noEvent === 1 ? 'isn’t' : 'aren’t'} in the list of shows.`);
   return out;
 }
@@ -174,11 +175,11 @@ function byYear(R) {
 function sizeTop(R) {
   const Y = R.years.slice(-6), v = R.now, h = (cap) => `<thead><tr><td><span class="hide">${cap}</span></td>${Y.map((y) => `<th scope="col"${y === v ? ' class="n"' : ''}>${Y.length > 4 ? `<span class="hide">20</span><span aria-hidden="true">’</span>${String(y.y).slice(2)}` : y.y}</th>`).join('')}</tr></thead>`;
   const c = (y, t) => `<td${y === v ? ' class="n"' : ''}>${t}</td>`, sm = (y) => y.top.reduce((a, o) => a + o.c, 0), big = v.sizes[3].n + v.sizes[4].n, bigS = v.sizes[3].sold + v.sizes[4].sold;
-  const D = Y.length > 3 ? (x) => num(Math.round(x / 100)) : usd, from = {}; for (const o of v.top) { const n = o.type === 'BIZ' ? 'business gifts' : o.type === 'RLT' ? 'realtor gifts' : E.NAME[o.src].toLowerCase(); from[n] = (from[n] || 0) + 1; }
+  const D = Y.length > 3 ? (x) => num(Math.round(x / 100)) : usd, from = {}; for (const o of v.top) { const n = o.type === 'BIZ' ? 'business gifts' : o.type === 'RLT' ? 'realtor gifts' : plain(E.NAME[o.src]); from[n] = (from[n] || 0) + 1; }
   const line = Object.entries(from).sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} (${k})`).join(', ');
   return `<section class="sizes"><div class="wrap two"><div><h2>${big ? `Orders of $2,000 or more made ${pct(bigS, v.sold)} of sales` : 'Your orders by size'}</h2><p class="sub">Number of orders by size.${big ? ` In ${v.y}, ${many(big, 'order')} hit $2,000. That’s ${pct(big, v.n)} of your orders.` : ''}</p>
   <div class="scroll"><table>${h('Order size')}<tbody>${v.sizes.map((s, i) => `<tr><th scope="row">${s.name}</th>${Y.map((y) => c(y, num(y.sizes[i].n))).join('')}</tr>`).join('')}<tr class="all"><th scope="row">All orders</th>${Y.map((y) => c(y, num(y.n))).join('')}</tr></tbody></table></div></div>
-  <div><h2>Your top ${v.top.length === 1 ? 'order' : v.top.length + ' orders'} made ${pct(sm(v), v.sold)} of sales</h2><p class="sub">In ${v.y} they came from ${esc(line)}. Cancelled orders are left out.${Y.length > 3 ? ' Amounts are in dollars.' : ''}</p>
+  <div><h2>Your top ${v.top.length === 1 ? 'order' : v.top.length + ' orders'} made ${pct(sm(v), v.sold)} of sales</h2><p class="sub">In ${v.y} they came from ${esc(line)}.${Y.length > 3 ? ' Amounts are in dollars.' : ''}</p>
   <div class="scroll"><table class="ten">${h('Rank')}<tbody>${v.top.map((_, i) => i).concat(Array.from({ length: Math.max(0, Math.max(...Y.map((y) => y.top.length)) - v.top.length) }, (_, i) => i + v.top.length)).map((i) => `<tr><th scope="row">${i + 1}</th>${Y.map((y) => c(y, y.top[i] ? D(y.top[i].c) : '')).join('')}</tr>`).join('')}<tr class="all"><th scope="row">Total</th>${Y.map((y) => c(y, D(sm(y)))).join('')}</tr></tbody></table></div></div></div></section>`;
 }
 
@@ -214,10 +215,10 @@ function draw() {
   const R = S.orders.length ? E.review(S.orders, focus, today()) : null, out = $('out');
   document.body.classList.toggle('has', !!R); $('start').hidden = !!R; out.hidden = !R;
   $('drop').hidden = !!R;
-  $('fine').textContent = R ? 'Sales are CPO from your order export, before cancellations. Order counts leave out $0 orders. Years and weeks go by order date.' : '';
+  $('fine').textContent = R ? 'Sales are CPO from your order export, with cancelled and voided orders left out. Order counts leave out $0 orders. Years and weeks go by order date.' : '';
   if (!R) {
     $('slot').append($('drop'));
-    if (S.orders.length) { notes.push(['bad', 'These files only have $0 orders, so there is nothing to review yet.']); drawNotes(); }
+    if (S.orders.length) { notes.push(['bad', 'These files only have $0 or cancelled orders, so there is nothing to review yet.']); drawNotes(); }
     $('slot').append($('exbtn') || Object.assign(document.createElement('button'), { id: 'exbtn', type: 'button', className: 'plain', textContent: 'See an example first' }));
     out.innerHTML = ''; document.title = 'CUTCO Year Review'; return;
   }
@@ -231,7 +232,7 @@ function draw() {
   <section><div class="wrap two">${sources(R)}</div></section>
   ${campaigns(R)}${weeks(R)}${shows(R)}${byYear(R)}${sizeTop(R)}${goal(R)}
   ${example ? '' : `<section class="keep screen"><div class="wrap"><h2>${savedOk ? 'Your data stays with you' : 'Your browser wouldn’t save this'}</h2><p class="sub">${savedOk ? 'It’s saved only in this browser, and no one else gets it. Come back to this page on this device and your review will be here. Some browsers, like Safari, clear saved pages you haven’t opened for a week, so keep a copy too. To use another phone or computer, drop your copy in there.' : 'It will be gone when you close the page. Save a copy, then drop it back in next time.'}</p><div class="acts"><button type="button" data-do="copy">Save a copy</button><button type="button" data-do="erase" class="plain">Erase my data</button></div></div></section>`}`;
-  $('fine').textContent += dead.n ? ` After cancelled and voided orders, ${v.y} is ${usd(v.sold - dead.sold)}.` : '';
+  $('fine').textContent += dead.n ? ` The ones left out of ${v.y} add up to ${usd(dead.sold)}.` : '';
 }
 
 // ---------- Clicks and typing ----------

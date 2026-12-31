@@ -44,7 +44,13 @@ test('the same order in two files counts once, and the newer copy wins', async (
   const a = (await E.readFile('a.csv', csv('1,A,100,2026-03-04,Shipped,,REG,9,,', '2,B,200,2026-03-05,Shipped,,REG,8,,'))).orders;
   const b = (await E.readFile('b.csv', csv('2,B,200,2026-03-05,Cancelled,,REG,8,,', '3,C,300,2026-03-06,Shipped,,REG,7,,'))).orders;
   const m = E.merge(a, b); assert.deepStrictEqual([m.orders.length, m.same, m.changed, m.fresh], [3, 1, 1, 1]);
-  const R = E.review(m.orders, 2026, D('2027-02-01')); assert.deepStrictEqual([R.now.sold, R.now.dead.sold, R.now.top.length], [60000, 20000, 2]);
+  const R = E.review(m.orders, 2026, D('2027-02-01')); assert.deepStrictEqual([R.now.sold, R.now.dead.sold, R.now.top.length], [40000, 20000, 2]);
+});
+test('cancelled and voided orders count nowhere', async () => {
+  const live = '1,A,100,2026-03-04,Shipped,,REG,9,,', dead = ['Cancelled', 'Cancelled before order receipt', 'Voided'].map((s, i) => `${i + 2},B,900,2026-03-0${i + 5},${s},00012 - Pretend Home Show,BIZ,${i + 20},,Booth Sale/New Customer`);
+  const get = async (...r) => E.review((await E.readFile('a.csv', csv(...r))).orders, 2026, D('2027-02-01')).now;
+  const a = await get(live, ...dead), b = await get(live), skip = ({ dead: x, last, ...v }) => v;
+  assert.deepStrictEqual([a.dead.n, a.dead.sold], [3, 270000]); assert.deepStrictEqual(skip(a), skip(b));
 });
 test('twin orders with no order number both count, but not again from a second drop', async () => {
   const f = () => E.readFile('a.csv', csv(',A,99,2026-03-09,,,REG,9,,', ',A,99,2026-03-09,,,REG,9,,'));
@@ -57,8 +63,9 @@ test('every order lands in exactly one source', () => {
   for (const m of ['Sample Market Place Swapmeet', 'Big Shopping Festival', 'Art Festival at Town Center', 'Small Town Fair', 'Pretend Fashion Show']) assert.strictEqual(s({ e: '00012 - ' + m }), 'show', m);
   assert.strictEqual(s({ f: 'Service Call', t: 'BIZ' }), 'call'); assert.strictEqual(s({ f: 'Re-order', t: 'BIZ' }), 'gift'); assert.strictEqual(s({ f: 'Other', t: 'RLT' }), 'realtor');
   assert.strictEqual(s({ f: 'Re-order' }), 'reorder'); assert.strictEqual(s({ f: 'Booth Sale/New Customer' }), 'show'); assert.strictEqual(s({}), 'other');
+  assert.strictEqual(s({ f: 'New' }), 'fresh'); assert.strictEqual(s({ f: 'Other' }), 'other'); assert.strictEqual(s({ f: 'New', t: 'BIZ' }), 'gift'); assert.strictEqual(s({ f: 'New', e: '00012 - Pretend Home Show' }), 'show');
   const L = [one({ e: '1 - X' }), one({ f: 'Service Call' }), one({ c: 0 }), one({ f: 'Re-order', x: 1 })], v = E.year(L, 2026, D('2027-02-01'));
-  assert.strictEqual(Object.values(v.by).reduce((a, t) => a + t.sold, 0), v.sold); assert.strictEqual(v.weeks.reduce((a, b) => a + b, 0), v.sold); assert.strictEqual(v.months.reduce((a, b) => a + b, 0), v.sold); assert.strictEqual(v.n, 3);
+  assert.strictEqual(Object.values(v.by).reduce((a, t) => a + t.sold, 0), v.sold); assert.strictEqual(v.weeks.reduce((a, b) => a + b, 0), v.sold); assert.strictEqual(v.months.reduce((a, b) => a + b, 0), v.sold); assert.strictEqual(v.n, 2); // the cancelled one is out
 });
 test('a show is matched across years by name, and unnamed ones are flagged', () => {
   const L = [one({ e: '100 - Pretend Fair 2026' }), one({ e: '101 - Pretend Fair 10/26' }), one({ e: '99999 - UNKNOWN EVENT NUMBER' }), one({ e: '55 - Pretend Fair', d: D('2025-03-03') })];
