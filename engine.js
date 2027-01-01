@@ -234,6 +234,11 @@ const campaignStart = (y, i) => (i ? weekOne(y) + ([17, 35][i - 1] + (datesKnown
 
 function monthOf(d, y) { const s = iso(d), cy = +s.slice(0, 4); return cy < y ? 0 : cy > y ? 11 : +s.slice(5, 7) - 1; }
 
+// Vector's Order Flag says how a show order was made: at the booth, or outside it from a free look or service call lead.
+// A show order with any other flag is left as not marked, never guessed.
+const PLACES = ['booth', 'look', 'call', 'none'];
+const place = (o) => (/^booth/i.test(o.f) ? 'booth' : /free look/i.test(o.f) ? 'look' : /service call/i.test(o.f) ? 'call' : 'none');
+
 function events(list) {
   const m = new Map();
   for (const o of list) {
@@ -242,7 +247,7 @@ function events(list) {
     if (!m.has(k)) m.set(k, { key: k, name: eventName(o), src: source(o), ids: new Set(), list: [], d: o.d });
     const g = m.get(k); g.list.push(o); g.ids.add(eventId(o)); g.d = Math.min(g.d, o.d);
   }
-  return [...m.values()].map((g) => ({ key: g.key, name: g.name, src: g.src, times: g.ids.size, first: g.d, ...tally(g.list) })).filter((g) => g.n).sort((a, b) => b.sold - a.sold || (a.name < b.name ? -1 : 1));
+  return [...m.values()].map((g) => ({ key: g.key, name: g.name, src: g.src, times: g.ids.size, first: g.d, ...tally(g.list), at: Object.fromEntries(PLACES.map((k) => [k, tally(g.list.filter((o) => place(o) === k))])) })).filter((g) => g.n).sort((a, b) => b.sold - a.sold || (a.name < b.name ? -1 : 1));
 }
 
 function year(all, y, today, cut) {

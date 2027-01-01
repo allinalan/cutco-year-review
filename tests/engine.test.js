@@ -119,3 +119,10 @@ test('the front page says it is only as accurate as the tags, with the real labe
   const box = /<div id="tags"[\s\S]*?<\/div>/.exec(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'))[0];
   assert.match(box, /only as accurate as your tags/); for (const k of ['fresh', 'reorder', 'other']) assert.ok(box.includes(`<b>${E.NAME[k]}</b>`), k);
 });
+test('a show splits into booth, free look, service call and not marked, and the pieces add back up', () => {
+  const e = '10 - Pretend Home Show', L = [['Booth Sale/New Customer', 50000], ['Booth Sale/Customer Reorder', 20000], ['Event Free Look Lead/New Customer', 7000], ['Event Service Call Lead/Customer Reorder', 9000], ['New', 1000]].map(([f, c]) => one({ e, f, c }));
+  const [s] = E.review([...L, one({ e, f: 'Event Service Call Lead/New Customer', c: 99900, x: 1 }), one({ f: 'Service Call', c: 40000 })], 2026, D('2026-12-31')).now.events;
+  assert.deepStrictEqual(Object.fromEntries(Object.entries(s.at).map(([k, t]) => [k, [t.n, t.sold]])), { booth: [2, 70000], look: [1, 7000], call: [1, 9000], none: [1, 1000] });
+  assert.strictEqual(Object.values(s.at).reduce((a, t) => a + t.sold, 0), s.sold);
+  assert.match(fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8'), /Outside the booth only counts orders tagged to the show\./);
+});

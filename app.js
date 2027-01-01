@@ -68,7 +68,7 @@ const drawNotes = () => { $('msgs').innerHTML = notes.length ? `<ul class="wrap 
 const tiny = (c) => { const n = Math.round(c / 100); return Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e4 ? '$' + Math.round(n / 1e3) + 'K' : usd(c); };
 const change = (a, b) => (b <= 0 ? '' : a === b ? 'the same as' : `${pct(Math.abs(a - b), b)} ${a > b ? 'above' : 'below'}`);
 const cols = (vals, years, on, h, f) => { const top = Math.max(...vals, 1); return `<div class="cols" style="--c:${vals.length}">${vals.map((v, i) => `<div${years[i] === on ? ' class="n"' : ''}><b>${f(v)}</b><i style="height:calc(var(--h,1)*${Math.max(0, (v / top) * h)}px)"></i>${vals.length > 5 ? '’' + String(years[i]).slice(2) : years[i]}</div>`).join('')}</div>`; };
-const bars = (rows, top) => `<ul class="rows">${rows.map((r) => `<li><div class="top"><b>${esc(r.name)}</b><span>${esc(r.note)}</span></div><div class="bar"><i style="width:${Math.max(0, (r.a / top) * 72)}%"></i>${usd(r.a)}</div>${r.b == null ? '' : `<div class="bar old"><i style="width:${Math.max(0, (r.b / top) * 72)}%"></i>${usd(r.b)}</div>`}</li>`).join('')}</ul>`;
+const bars = (rows, top) => `<ul class="rows">${rows.map((r) => `<li><div class="top"><b>${esc(r.name)}</b><span>${esc(r.note)}</span></div><div class="bar">${(r.parts || [['', r.a]]).map(([c, x]) => `<i${c && ` class="${c}"`} style="width:${Math.max(0, (x / top) * 72)}%"></i>`).join('')}${usd(r.a)}</div>${r.split ? `<p class="split">${r.split}</p>` : ''}${r.b == null ? '' : `<div class="bar old"><i style="width:${Math.max(0, (r.b / top) * 72)}%"></i>${usd(r.b)}</div>`}</li>`).join('')}</ul>`;
 const key = (R) => (R.prev ? `<div class="key"><span>${R.now.y}</span><span class="o">${R.prev.y}${R.sofar ? ', same dates' : ''}</span></div>` : '');
 
 // ---------- The review ----------
@@ -150,17 +150,25 @@ function campaigns(R) {
   <tr class="share"><th scope="row">Share of the year</th>${C.map((c, i) => `<td>${i < v.begun ? pct(c.sold, v.sold) : '–'}</td>`).join('')}</tr></tbody></table></div></section>`;
 }
 
+// How one show's sales split between the booth and outside it. An older file with no Order Flag column gets no split at all.
+const marked = (e) => e.at.booth.n + e.at.look.n + e.at.call.n > 0;
+function split(e) {
+  const { booth, look, call, none } = e.at, out = look.sold + call.sold, how = [look.n && many(look.n, 'free look'), call.n && many(call.n, 'service call')].filter(Boolean).join(', ');
+  const say = [booth.n && `Booth ${usd(booth.sold)}`, how && `outside the booth <b>${usd(out)}</b> (${how})`, none.n && `not marked ${usd(none.sold)}`].filter(Boolean).join(', ');
+  return { parts: [['', booth.sold], ['out', out], ['un', none.sold]].filter(([, x]) => x > 0), split: booth.n && !how && !none.n ? 'All at the booth' : say[0].toUpperCase() + say.slice(1) };
+}
+
 // Only the biggest are listed. A tiny total is usually a reorder tagged to an old show, so it says nothing about the show.
 function shows(R) {
   const v = R.now, ev = v.events; if (!ev.length) return '';
   // One or two orders last year is likely a reorder, not a show, so there's nothing fair to compare with.
-  const old = new Map((R.prev ? R.prev.events : []).filter((e) => e.n > 2).map((e) => [e.key, e])), hi = ev.slice(0, 8), top = Math.max(...hi.flatMap((e) => [e.sold, old.has(e.key) ? old.get(e.key).sold : 0]), 1);
-  const row = (e) => ({ name: e.name, note: `${many(e.n, 'order')}${e.times > 1 ? `, ${e.times} dates` : ''}`, a: e.sold, b: old.has(e.key) ? old.get(e.key).sold : null });
+  const old = new Map((R.prev ? R.prev.events : []).filter((e) => e.n > 2).map((e) => [e.key, e])), hi = ev.slice(0, 8), top = Math.max(...hi.flatMap((e) => [e.sold, old.has(e.key) ? old.get(e.key).sold : 0]), 1), places = hi.some(marked);
+  const row = (e) => ({ name: e.name, note: `${many(e.n, 'order')}${e.times > 1 ? `, ${e.times} dates` : ''}`, a: e.sold, b: old.has(e.key) ? old.get(e.key).sold : null, ...(places ? split(e) : {}) });
   const all = ev.reduce((a, e) => a + e.sold, 0), share = pct(hi.reduce((a, e) => a + e.sold, 0), all), any = hi.some((e) => old.has(e.key)), mid = Math.ceil(hi.length / 2);
   return `<section class="shows"><div class="wrap"><h2>${ev.length > hi.length ? `Your ${hi.length} biggest shows and events made ${share} of event sales` : 'Your biggest shows and events'}</h2>
-  <p class="sub">Shows, malls and service events, ranked by sales. Ones with the same name are added up.</p>${any ? key(R) : ''}
+  <p class="sub">Shows, malls and service events, ranked by sales. Ones with the same name are added up.</p>${places ? `<div class="key"><span>At the booth</span><span class="x">Outside the booth</span>${hi.some((e) => e.at.none.n) ? '<span class="u">Not marked</span>' : ''}${any ? `<span class="o">${R.prev.y} total${R.sofar ? ', same dates' : ''}</span>` : ''}</div>` : any ? key(R) : ''}
   <div class="two"><div>${bars(hi.slice(0, mid).map(row), top)}</div><div>${hi.length > mid ? bars(hi.slice(mid).map(row), top) : ''}</div></div>
-  <p class="note">Reorders tagged to a show count in its total.</p></div></section>`;
+  <p class="note">${places ? 'Outside the booth only counts orders tagged to the show. ' : ''}Reorders tagged to a show count in its total.</p></div></section>`;
 }
 
 function byYear(R) {

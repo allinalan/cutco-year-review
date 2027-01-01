@@ -9,7 +9,7 @@ root.exampleOrders = function (E, lastYear) {
   for (let k = 2; k >= 0; k--) {
     const y = lastYear - k, w1 = E.weekOne(y), grow = [1, 0.86, 0.74][k];
     const add = (week, e, f, t, c) => out.push({ n: 'ex' + ++n, d: w1 + week * 7 + Math.floor(rnd() * 7), c: c || amount(), x: rnd() < 0.008 ? 1 : 0, t: t || 'REG', e, f, u: 'u' + Math.floor(rnd() * 900) });
-    shows.forEach(([name, w, size], i) => { if (k && (i + k) % 5 === 4) return; for (let j = Math.round(size * grow * (0.8 + rnd() * 0.4)); j > 0; j--) add(w, `${y}${100 + i} - ${name}`, rnd() < 0.72 ? 'Booth Sale/New Customer' : 'Booth Sale/Customer Reorder'); });
+    shows.forEach(([name, w, size], i) => { if (k && (i + k) % 5 === 4) return; for (let j = Math.round(size * grow * (0.8 + rnd() * 0.4)); j > 0; j--) add(w, `${y}${100 + i} - ${name}`, rnd() < 0.72 ? (j === 1 && i % 2 ? 'Event Service Call Lead/New Customer' : j === 2 && i % 3 === 0 ? 'Event Free Look Lead/New Customer' : 'Booth Sale/New Customer') : 'Booth Sale/Customer Reorder'); });
     [[16, 'Sampleville'], [34, 'Exampleton'], [41, 'Pretend Springs']].forEach(([w, town], i) => { for (let j = 8 + Math.floor(rnd() * 6); j > 0; j--) add(w, `${y}${200 + i} - ${town} Service & Sales Event`, 'Booth Sale/Customer Reorder'); });
     for (let j = [38, 57, 40][k]; j > 0; j--) add(rnd() < 0.6 ? 20 + Math.floor(rnd() * 11) : Math.floor(rnd() * 50), '', 'Service Call');
     for (let j = 26; j > 0; j--) add(Math.floor(rnd() * 50), '', 'Re-order');
